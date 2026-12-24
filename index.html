@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noc Miśki</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #e11d48;
+      --calm: #22c55e;
+      --absurd: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .audio-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 1000;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+    .audio-btn:hover { opacity: 1; border-color: var(--accent); }
+
+    /* Przycisk i wysuwany panel ilustracji */
+    .illust-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 1001;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      opacity: 0.9;
+      transition: border-color 0.15s, opacity 0.15s;
+    }
+    .illust-btn:hover { opacity: 1; border-color: var(--accent); }
+
+    .illust-drawer {
+      position: fixed;
+      top: 52px;
+      right: 12px;
+      z-index: 1000;
+      width: min(460px, calc(100vw - 24px));
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    .illust-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .illust-drawer-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .illust-drawer img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+    }
+    .illust-fallback {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #0b1220;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 54px 16px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    button.ghost {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button.ghost:hover { border-color: var(--accent); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .scene-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    h2.title {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      color: #f8fafc;
+    }
+    .story {
+      white-space: pre-line;
+      font-size: 0.98rem;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+    .extra {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: #bae6fd;
+      white-space: pre-line;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button.choice {
+      text-align: left;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      transition: border-color 0.15s, transform 0.08s;
+    }
+    button.choice:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .choice-debug {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .epilogue {
+      text-align: center;
+      padding: 40px 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .epilogue-text {
+      font-size: 1.15rem;
+      line-height: 1.8;
+      color: #f8fafc;
+      white-space: pre-line;
+      margin-bottom: 24px;
+    }
+    button.link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    button.link-btn:hover {
+      color: #7dd3fc;
+    }
+    .debug-bar {
+      margin-top: 14px;
+      background: #020617;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .debug-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pill-calm { color: var(--calm); font-weight: 700; }
+    .pill-absurd { color: var(--absurd); font-weight: 700; }
+    .storyboard {
+      margin-top: 16px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .shot {
+      border-left: 3px solid var(--accent-2);
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 4px;
+    }
+    .shot-head {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fda4af;
+      margin-bottom: 2px;
+    }
+    .shot-desc { font-size: 0.9rem; color: #e2e8f0; }
+    .shot-prompt {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 4px;
+    }
+    textarea.export {
+      width: 100%;
+      min-height: 150px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      margin-top: 10px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <button id="audioBtn" class="audio-btn" title="Włącz / wyłącz muzykę">🔇 Muzyka</button>
+  <audio id="bgMusic" src="muzyka.mp3" loop preload="auto"></audio>
+
+  <button id="illustBtn" class="illust-btn" title="Pokaż / ukryj ilustrację">🖼️ Ilustracja</button>
+  <aside id="illustDrawer" class="illust-drawer" aria-hidden="true">
+    <div class="illust-drawer-title">
+      <span id="illustLabel">Ilustracja</span>
+    </div>
+    <div id="illustBody"></div>
+  </aside>
+
+  <div class="wrap">
+    <header>
+      <h1>Noc Miśki <span style="color:#94a3b8;font-weight:400;">— interaktywna historia</span></h1>
+      <div class="controls">
+        <button class="ghost" id="restartBtn">Od nowa</button>
+      </div>
+    </header>
+
+    <main id="app" class="card"></main>
+    <section id="debugPanel" class="debug-bar hidden"></section>
+  </div>
+
+  <script>
+    const ITEM_EFFECTS = {
+      sluchawki: "Wyciszają zgiełk miasta; w C2_FRANCISCO uruchamiają scenę z muzyką i refleksją o dojrzałości.",
+      ciemna_szminka: "Szminka z szafki nad umywalką; w C2_FRANCISCO uruchamia scenę pocałunku (rewanż sprzed 10 lat).",
+      rysunek_corki: "W A4 uruchamia prezent (książkę z baśniami); w C2_FRANCISCO wzruszającą rozmowę; z innym itemem daje finał F3.",
+      wizytowka_z_kluczem: "Wizytówka architekta upuszczona w winiarni.",
+      adres_z_wizytowki: "W A3 kieruje Miśkę celowo do antykwariatu; jej brak uruchamia scenę podejrzeń o śledzenie w A4.",
+      oddala_wizytowke: "Flaga: oddała architektowi wizytówkę w A4 i nawiązała z nim dłuższą rozmowę.",
+      nie_oddala_wizytowki: "Flaga: nie oddała wizytówki w A4 — nie spotyka już architekta, wpada na właścicielkę.",
+      podwieziona_w_deszczu: "W B2 (hotelowym barze) i w B3_ORANZERIA/B3_KORYTARZ towarzyszy jej architekt.",
+      falszywa_tozsamosc: "Daje dostęp do przywilejów „Pani Prezes” w Hotelu „Prezydent” (B3).",
+      klucz_do_oranzerii: "Pozwala wejść do zamkniętej oranżerii na dachu hotelu (B3).",
+      wyjazd_z_francisco: "W B2, B3_ORANZERIA i B3_KORYTARZ towarzyszy Ci Francisco — wciąż po angielsku.",
+      dlug_wiedenski: "Flaga fabularna: 10 lat temu nie przyjęła zaproszenia do Wiednia.",
+      bilet_bez_powrotu: "Wzmacnia wolność wyboru w C3.",
+      odmowila_francisco: "Podkreśla samodzielność Miśki w C3.",
+      podkladka_z_antykwariatu: "Otwiera ciepłą rozmowę z właścicielką antykwariatu (A4) — barman z baru okazuje się jej dawną sympatią.",
+      ksiazka_z_basniami: "Prezent z antykwariatu — uruchamia ciepłą scenę powrotu z córką i Maćkiem w finale.",
+      skrecenie_kostki: "Poślizgnęła się na kamieniu w C5 — w C6 kuśtyka do autobusu i odblokowuje ukryte zakończenie F4."
+    };
+
+    const SCENES = {
+      P1_1: {
+        title: "Piątkowy wieczór w domu",
+        text: "Miśka usiadła na kanapie i ma w głowie klasyczne dla niej piątkowo-wieczorne uczucie: ciało ciężkie jak po maratonie, głowa pełna niedokończonych spraw. Czeka, aż Maciek przyniesie coś do jedzenia, jak ma w zwyczaju, kiedy ona w końcu wytoczy się z jaskini tego małego wampira energetycznego.\n\nSiedzi ze zwieszoną głową, patrzy na swoje stopy — a może przez swoje stopy? W jakąś nieokreśloną przestrzeń. Jakiś cień zakrył nikłe światło lampek; to Maciek przyniósł jedzenie. „Znowu kolejny wieczór, kiedy będę łapać te ochłapy relaksu” — myśli. Podnosi głowę. Maciek nie trzyma talerza, tylko jej płaszcz.",
+        choices: [
+          {
+            label: "Dalej...",
+            next: "P1_2", calm: 0, absurd: 0, addItems: [],
+            drama: ""
+          }
+        ]
+      },
+      P1_2: {
+        title: "Piątkowy wieczór w domu",
+        text: "Patrzy na nią poważnie i mówi: „Wynoś się.”\nI zaraz potem, jeszcze zanim na dobre do niej dotarło to, co powiedział, zaśmiał się krótko i głupio: „Żartuję...”\n„Idiota...” — pomyślała Miśka. Teraz nie była w nastroju na takie durne żarty. „Gdzie to pieprzone jedzenie?!”\n\nMaciek nadal stoi nad nią z jej ciemnozielonym płaszczem i mówi: „Do jutra wieczorem masz wolne. Zasłużyłaś. Możesz wyjść choćby teraz — ja wszystko ogarnę.”\nDaje jej płaszcz, a ona jak w transie, trochę bezwiednie wstaje i odruchowo chwyta jedną rzecz:",
+        choices: [
+          {
+            label: "Słuchawki bezprzewodowe z przedpokoju.",
+            next: "P2", calm: 1, absurd: 0, addItems: ["sluchawki"],
+            drama: "W ciemnozielonym płaszczu chwyta słuchawki i wychodzi w noc."
+          },
+          {
+            label: "Ciemna szminka z łazienkowej szafki z lustrem nad umywalką.",
+            next: "P2", calm: 0, absurd: 1, addItems: ["ciemna_szminka"],
+            drama: "Sięga po ciemną szminkę z szafki nad umywalką — mały znak, że dziś wieczorem jest nie tylko mamą."
+          },
+          {
+            label: "Pognieciony rysunek córki, który leży przy kluczach.",
+            next: "P2", calm: 2, absurd: 0, addItems: ["rysunek_corki"],
+            drama: "Chowa rysunek córki do kieszeni płaszcza i rusza przed siebie."
+          }
+        ]
+      },
+      P2: {
+        title: "Chodnik przed blokiem",
+        text: "Drzwi klatki zamykają się za nią z miękkim kliknięciem i nagle jest zupełnie cicho. Miśka stoi na chłodnym chodniku pod latarnią, z rękami w kieszeniach ciemnozielonego płaszcza, i po raz pierwszy od miesięcy czuje dziwną bezradność. Zero planu. Zero listy zadań. Zero „gdzie mam być za dziesięć minut”.\n\nWyszła trochę bezwiednie — jak ktoś, kto z jednej strony chciał na chwilę uciec z domu, a z drugiej został siłą wypchnięty w zupełnie pustą przestrzeń. Teraz ma tę „wolną noc” przed sobą, jak wielki biały arkusz papieru, i nie ma pojęcia, od której strony się za nią zabrać. Patrzy w lewo, w stronę neonów centrum; w prawo, gdzie majaczą światła drogiego hotelu; i prosto przed siebie, w stronę dworca.",
+        choices: [
+          {
+            label: "Idzie pieszo w stronę nocnego miasta i bocznych uliczek.",
+            next: "A1", calm: 1, absurd: 0, addItems: [],
+            drama: "Rusza pieszo w nocne miasto, bez konkretnego celu."
+          },
+          {
+            label: "Łapie taksówkę i mówi krótko: „Hotel Prezydent”.",
+            next: "B1", calm: 0, absurd: 1, addItems: [],
+            drama: "Wsiada do taksówki z nagłym impulsem, żeby zobaczyć inny świat."
+          },
+          {
+            label: "Idzie na dworzec — zawsze chciała sprawdzić, dokąd odjeżdża ostatni nocny pociąg.",
+            next: "C1", calm: 0, absurd: 1, addItems: [],
+            drama: "Wybiera kierunek dworca, gdzie czeka nocny pociąg."
+          }
+        ]
+      },
+
+      /* ŚCIEŻKA A — NOCNE MIASTO */
+      A1: {
+        title: "Rozdroże w deszczu",
+        text: "Miasto po dwudziestej drugiej pachnie mokrym asfaltem, paloną kawą i wolnością, której Miśka prawie zapomniała używać. Przed nią jarzy się ciepłe światło winiarni „Czarny Łabędź”, a kawałek dalej przejście podziemne prowadzi prosto na pusty peron dworca.",
+        choices: [
+          {
+            label: "Wchodzi do winiarni „Czarny Łabędź”.",
+            next: "A2", calm: 1, absurd: 0, addItems: [],
+            drama: "Wchodzi do przytulnej winiarni „Czarny Łabędź”."
+          },
+          {
+            label: "Mija winiarnię i idzie prosto na pusty peron dworca.",
+            next: "C1", calm: 0, absurd: 1, addItems: [],
+            drama: "Przechodzi obok winiarni i kieruje się na pusty peron (przejście do Ścieżki C)."
+          }
+        ]
+      },
+      A2: {
+        title: "Winiarnia „Czarny Łabędź”",
+        text: "W środku pachnie espresso, dębowym drewnem i deszczem na płaszczach. Niemal czuje się w powietrzu cierpkość serwowanego tu wina. Miśka siada przy wolnym stoliku, prosząc wcześniej przy barze o lampkę czerwonego wytrawnego.\n\nPrzy sąsiednim stoliku siedzi mężczyzna, który właśnie wsuwa złożoną kartkę w kopertę bez adresu. Miśka przygląda się mu. Ma może 40 lat, chyba nie więcej. A może? Przez myśl jej przeszło, że mógłby śmiało startować w castingu do kolejnego Bonda — chociaż Robert Pattinson to naprawdę niezły wybór. Złapała się na tym, że trochę za długo wpatruje się w tego mężczyznę. Mężczyzna chyba nie zwrócił na to uwagi. Wyjmuje pieniądze z portfela, kładzie na stoliku i wstaje. Wychodząc, przypadkiem upuszcza czarną wizytówkę pod jej buty.",
+        choices: [
+          {
+            label: "Podnosi wizytówkę, ale mężczyzna już znika za drzwiami — chowa ją do kieszeni, nie zwracając uwagi na drugą stronę.",
+            next: "A3", calm: 0, absurd: 1, addItems: ["wizytowka_z_kluczem"],
+            drama: "Chowa upuszczoną czarną wizytówkę do kieszeni ciemnozielonego płaszcza, nie zauważając adresu na odwrocie."
+          },
+          {
+            label: "Przez chwilę chce ją oddać, ale nie zdąża. Na odwrocie widzi ręcznie dopisany adres i wsuwa wizytówkę do torebki.",
+            next: "A3", calm: 1, absurd: 0, addItems: ["wizytowka_z_kluczem", "adres_z_wizytowki"],
+            drama: "Odkrywa ręcznie dopisany adres na czarnej wizytówce."
+          }
+        ]
+      },
+      A3: {
+        title: "Wyjście w deszcz",
+        text: "Gdy Miśka wychodzi z „Czarnego Łabędzia”, niebo nad ulicą właśnie pęka. Mężczyzna z sąsiedniego stolika stoi tuż obok pod daszkiem, trzymając dwa ciemne parasole — jakby dokładnie wiedział, że za chwilę się rozpada. Przy krawężniku czeka zamówiony przez niego samochód.\n\n„Może potrzebuje Pani podwózki? Jadę w stronę Hotelu Prezydent. W taki deszcz przeziębienie to może być łaskawy wyrok” — mówi i uśmiecha się lekko.",
+        choicesFn: (state) => {
+          const list = [];
+          if (state.items.includes("adres_z_wizytowki")) {
+            list.push({
+              label: "Dziękuje z uśmiechem, przypomina sobie ręcznie dopisany adres z wizytówki i rusza sama w tamtą stronę.",
+              next: "A4", calm: 1, absurd: 0, addItems: [],
+              drama: "Kieruje się pod ręcznie dopisany adres z wizytówki."
+            });
+          } else {
+            list.push({
+              label: "Dziękuje z uśmiechem i rusza przed siebie w deszcz — po jakimś czasie lekko już zmarznięta zaczyna się rozglądać za jakimś miejscem, gdzie mogłaby się ogrzać. Zauważa mały antykwariat — o dziwo jeszcze otwarty.",
+              next: "A4", calm: 1, absurd: 0, addItems: [],
+              drama: "Zmarznięta szuka schronienia przed deszczem i przypadkiem trafia do otwartego jeszcze antykwariatu."
+            });
+          }
+
+          if (!state.history.includes("B2")) {
+            list.push({
+              label: "Przyjmuje propozycję podwózki pod Hotel Prezydent.",
+              next: "B2", calm: 0, absurd: 1, addItems: ["podwieziona_w_deszczu"],
+              drama: "Korzysta z podwózki i trafia prosto do hotelowego baru (przejście do Ścieżki B)."
+            });
+          } else {
+            list.push({
+              label: "Mówi, że z Hotelu Prezydent właśnie wyszła — on proponuje spokojną podwózkę do nocnego antykwariatu.",
+              next: "A4", calm: 1, absurd: 0, addItems: ["podwieziona_w_deszczu"],
+              drama: "Informuje go, że już była w hotelu, i przyjmuje podwózkę do cichego antykwariatu."
+            });
+            list.push({
+              label: "Mówi, że z Hotelu Prezydent właśnie wyszła — zgadza się na drugą propozycję: bar przy starej stacji, gdzie można się jeszcze rozerwać.",
+              next: "C2_BAR_ARCHITEKT", calm: 1, absurd: 1, addItems: ["podwieziona_w_deszczu"],
+              drama: "Jedzie z architektem do baru przy starej stacji (most do Ścieżki C)."
+            });
+          }
+
+          list.push({
+            label: "Idzie pieszo mimo deszczu, żeby przewietrzyć głowę przed kolejnym krokiem.",
+            next: "A4", calm: 2, absurd: 0, addItems: [],
+            drama: "Idzie w deszczu własnym tempem, czując, jak napięcie wreszcie puszcza."
+          });
+          return list;
+        }
+      },
+      A4: {
+        title: "Nocny antykwariat",
+        text: "Wąskie drzwi otwierają się z miękkim dźwiękiem dzwonka. Wnętrze pachnie starym papierem, kurzem, suszoną lawendą i spokojem, którego nie da się kupić.",
+        extraFn: (state) => {
+          const parts = [];
+          const hasCard = state.items.includes("wizytowka_z_kluczem");
+          const hasAddress = state.items.includes("adres_z_wizytowki");
+          const hasCoaster = state.items.includes("podkladka_z_antykwariatu");
+          const arrivedWithArchitect = state.items.includes("podwieziona_w_deszczu");
+
+          if (hasCard && !hasAddress && !arrivedWithArchitect) {
+            parts.push("👉 [ZASKOCZENIE W ANTYKWARIACIE]: Gdy Miśka wchodzi między regały, zza jednej z półek wychodzi ten sam mężczyzna z winiarni — wyraźnie poirytowany, z wzrokiem wlepionym w grzbiety książek. Przez ułamek sekundy robi jej się gorąco: była pewna, że zgubiła go w deszczu, a teraz znowu stoi dokładnie tam, gdzie ona. „Przepraszam, czy pan mnie śledzi?” — rzuca nieco ostrzej, niż zamierzała, cofając się o krok w stronę drzwi.\n\nMężczyzna zatrzymuje się, unosi lekko dłonie w geście poddania i uśmiecha się przepraszająco, choć wciąż z cieniem irytacji w oczach: „Spokojnie. Przychodzę tu czasem pobyć sam ze sobą i pomyśleć. Tyle że chyba zgubiłem dziś wizytówkę, na której — oprócz adresu — zapisałem numer regału i półki. Odkładam tam książkę, którą ostatnio studiuję. Nie chcę jej kupować, bo w swoim chaosie zaraz bym ją gdzieś zapodział. Tu jest bezpieczniejsza, a ja mogę się skupić na niej, zamiast na szarej codzienności.”");
+          } else if (hasCoaster) {
+            parts.push("👉 [PODKŁADKA Z BARU]: Za ladą siedzi starsza kobieta w okularach na łańcuszku. Gdy Miśka kładzie na ladzie ciemną tekturową podkładkę, właścicielka zatrzymuje wzrok na szkicu sowy i uśmiecha się miękko. Mówi cicho, że zna ten bar — barman z tamtej stacji to jej dawna sympatia sprzed lat, po której zostało jej jedno z najcieplejszych wspomnień. „Dobre wspomnienia i małe przygody zawsze warto kolekcjonować” — dodaje.");
+          }
+
+          if (!state.history.includes("B1") && !state.history.includes("B2")) {
+            parts.push("👉 [ULOTKA NA LADZIE]: Obok kasy leży elegancka, gruba ulotka Hotelu „Prezydent”. Miśka przygląda się jej przez chwilę — może warto byłoby się tam przejść, tak z czystej ciekawości, żeby zobaczyć ten inny świat od środka?");
+          }
+          return parts.join("\n\n");
+        },
+        choicesFn: (state) => {
+          const list = [];
+          const hasCard = state.items.includes("wizytowka_z_kluczem");
+          const hasAddress = state.items.includes("adres_z_wizytowki");
+          const hasCoaster = state.items.includes("podkladka_z_antykwariatu");
+          const arrivedWithArchitect = state.items.includes("podwieziona_w_deszczu");
+
+          if (hasCard && !hasAddress && !arrivedWithArchitect) {
+            list.push({
+              label: "Oddaje mu czarną wizytówkę — jego poirytowanie znika w jednej sekundzie i zaczyna się dłuższa rozmowa przy stoliku pod lampką.",
+              next: "A4_ARCHITEKT", calm: 2, absurd: 0, addItems: ["oddala_wizytowke"],
+              drama: "Oddaje architektowi zgubioną wizytówkę i siada z nim na chwilę rozmowy przy stoliku."
+            });
+            list.push({
+              label: "Zostawia wizytówkę dla siebie, mówi tylko krótkie „powodzenia w szukaniu” i idzie dalej w stronę lady.",
+              next: "A4_WLASCICIELKA", calm: 0, absurd: 1, addItems: ["nie_oddala_wizytowki"],
+              drama: "Nie oddaje wizytówki architektowi i zostawia go między regałami, idąc w stronę lady."
+            });
+          } else if (hasCoaster) {
+            list.push({
+              label: "Zostaje chwilę dłużej przy ladzie i słucha opowieści właścicielki o dawnym barmanie.",
+              next: "A4_WLASCICIELKA", calm: 2, absurd: 0, addItems: [],
+              drama: "Rozmawia z właścicielką antykwariatu o zbieraniu wspomnień i małych przygód."
+            });
+          } else {
+            list.push({
+              label: "Przegląda półki w ciszy, po czym dziękuje i wychodzi w chłodną noc.",
+              next: "A6", calm: 1, absurd: 0, addItems: [],
+              drama: "Spędza kilka cichych minut między półkami antykwariatu."
+            });
+          }
+
+          if (!state.history.includes("B1") && !state.history.includes("B2")) {
+            list.push({
+              label: "Bierze ulotkę Hotelu „Prezydent” i postanawia się tam przejść z czystej ciekawości.",
+              next: "B1", calm: 0, absurd: 1, addItems: [],
+              drama: "Znajduje w antykwariacie ulotkę Hotelu „Prezydent” i rusza tam z czystej ciekawości (most do Ścieżki B)."
+            });
+          }
+          return list;
+        }
+      },
+      A4_ARCHITEKT: {
+        title: "Stolik pod lampką (z architektem)",
+        text: "Architekt z wyraźną ulgą chowa wizytówkę, odszukuje właściwy regał i wyjmuje z półki zniszczony tom. Zaprasza ją na chwilę do małego stolika pod zieloną lampką.\n\nOkazuje się, że nie jest żadnym tajnym agentem ani miliarderem, tylko zmęczonym człowiekiem, który właśnie zakończył duży projekt, ale nie ma z kim świętować, bo żona od niego odeszła — nie miał dla niej czasu. Rozmawiają chwilę cicho, bez pośpiechu, po czym żegnają się ciepło w progu antykwariatu.",
+        choices: [
+          {
+            label: "Żartuje, że przez chwilę była pewna, iż jest tajnym agentem albo miliarderem, po czym rusza w stronę świtu.",
+            next: "A6", calm: 1, absurd: 1, addItems: [],
+            drama: "Żartuje z architektem w antykwariacie i wychodzi ku świtowi."
+          },
+          {
+            label: "Daje mu krótkie, szczere „wszystko kiedyś wróci na miejsce” i wychodzi w chłodny poranek.",
+            next: "A6", calm: 2, absurd: 0, addItems: [],
+            drama: "Zostawia architekta z ciepłym słowem i idzie ku świtowi."
+          }
+        ]
+      },
+      A4_WLASCICIELKA: {
+        title: "Przy ladzie antykwariatu",
+        text: "Za ladą stoi starsza kobieta w okularach na łańcuszku i patrzy na Miśkę spokojnym, ciepłym wzrokiem.",
+        extraFn: (state) => {
+          const parts = [];
+          if (state.items.includes("rysunek_corki")) {
+            parts.push("👉 [RYSUNEK CÓRKI]: Kiedy Miśka sięga do kieszeni, na ladę wysuwa się lekko pognieciony rysunek córki. Właścicielka sięga na górną półkę i kładzie przed nią niewielką, płócienną książkę z baśniami z dawnych lat. „Dla małego czytelnika. Niektóre historie warto przekazywać dalej.”");
+          }
+          if (state.items.includes("podkladka_z_antykwariatu")) {
+            parts.push("👉 [PODKŁADKA Z BARU]: Właścicielka jeszcze raz uśmiecha się do szkicu sowy na podkładce i dodaje, że dobrze czasem zgubić się w nocy po to, żeby znowu poczuć siebie.");
+          }
+          if (!state.items.includes("rysunek_corki") && !state.items.includes("podkladka_z_antykwariatu")) {
+            parts.push("Zamieniają tylko kilka spokojnych zdań o bezsennym mieście i o tym, jak dobrze czasem posiedzieć chwilę w miejscu bez planu.");
+          }
+          return parts.join("\n\n");
+        },
+        choicesFn: (state) => {
+          const list = [];
+          const canMeetArchitect =
+            !state.history.includes("A4_ARCHITEKT") &&
+            !state.items.includes("nie_oddala_wizytowki");
+          const nextScene = canMeetArchitect ? "A5" : "A6";
+          const nextDesc = canMeetArchitect
+            ? "wychodzi z antykwariatu w stronę cichego skweru."
+            : "wychodzi z antykwariatu prosto w stronę świtu.";
+
+          if (state.items.includes("rysunek_corki")) {
+            list.push({
+              label: "Przyjmuje książkę z baśniami z wdzięcznością i chowa ją ostrożnie do torby.",
+              next: nextScene, calm: 2, absurd: 0, addItems: ["ksiazka_z_basniami"],
+              drama: "W antykwariacie przyjmuje starą książkę z baśniami jako prezent dla córki."
+            });
+          }
+          list.push({
+            label: `Dziękuje za chwilę spokoju i ${nextDesc}`,
+            next: nextScene, calm: 1, absurd: 0, addItems: [],
+            drama: canMeetArchitect
+              ? "Żegna się z właścicielką antykwariatu i rusza na cichy skwer."
+              : "Żegna się z właścicielką antykwariatu i rusza w stronę świtu."
+          });
+          return list;
+        }
+      },
+      A5: {
+        title: "Ławka na skwerze i zmęczony architekt",
+        text: "Na rogu ulicy Miśka znowu wpada na mężczyznę z winiarni. Siedzi na ławce z kubkiem gorącej herbaty z kiosku — bez tej swojej filmowej tajemniczości. Okazuje się, że nie jest żadnym tajnym agentem ani miliarderem, tylko zmęczonym architektem, który właśnie zakończył duży projekt, ale nie ma z kim świętować, bo żona od niego odeszła — nie miał dla niej czasu.",
+        choices: [
+          {
+            label: "Siada obok i żartuje, że przez chwilę była pewna, iż jest tajnym agentem albo miliarderem.",
+            next: "A6", calm: 1, absurd: 1, addItems: [],
+            drama: "Żartuje z architektem, że typowała go na tajnego agenta albo miliardera."
+          },
+          {
+            label: "Daje mu krótkie, szczere „wszystko kiedyś wróci na miejsce” i rusza dalej w stronę świtu.",
+            next: "A6", calm: 2, absurd: 0, addItems: [],
+            drama: "Zostawia architekta z jednym ciepłym zdaniem i idzie ku świtowi."
+          }
+        ]
+      },
+      A6: {
+        title: "Świt nad miastem",
+        text: "Niebo robi się stalowoniebieskie. Piekarze otwierają pierwsze okna, tramwaj dzwoni gdzieś w oddali. Miśka czuje dziwną lekkość — noc wcale nie była wielką ucieczką, tylko przypomnieniem, że nadal potrafi słyszeć własne myśli.",
+        choices: [
+          {
+            label: "Wraca spokojnym krokiem w stronę domu.",
+            next: "FINAL", calm: 2, absurd: 0, addItems: [],
+            drama: "Wraca do domu o świcie, bogatsza o jedną swoją noc."
+          },
+          {
+            label: "Wskakuje w poranny autobus poza miasto, żeby zobaczyć wschód słońca w górach.",
+            next: "C5", calm: 0, absurd: 1, addItems: [],
+            drama: "Łapie poranny autobus poza miasto na wschód słońca (przejście do Ścieżki C)."
+          },
+          {
+            label: "Kupuje ciepłą bułkę i kawę na wynos i idzie prosto pod drzwi mieszkania.",
+            next: "FINAL", calm: 1, absurd: 0, addItems: [],
+            drama: "Wraca z ciepłą kawą i spokojną głową."
+          }
+        ]
+      },
+
+      /* ŚCIEŻKA B — HOTEL PREZYDENT */
+      B1: {
+        title: "Recepcja Hotelu „Prezydent”",
+        text: "Taksówka podjeżdża pod elegancki, oświetlony miękkim światłem Hotel „Prezydent”. Już w progu Miśkę uderza marmur, zapach drogich perfum, złote kinkiety i kojąca cisza, w której nawet własne kroki wydają się zbyt głośne. Przez ułamek sekundy czuje zachwyt — jak z innego świata — a zaraz potem dobrze znane ukłucie niepewności, że przecież ona tu nie do końca pasuje. Ale po chwili prostuje ramiona. A niech to. Może raz na jakiś czas wolno zrobić coś szalonego, a świąteczną premię wydać na siebie i tylko na siebie.\n\nPrzy recepcji okazuje się jednak, że system zawiesił się tuż przed jej przyjazdem i jedyny wolny pokój to apartament VIP, przypisany na bardzo podobnie brzmiące nazwisko „Pani Prezes”.",
+        choices: [
+          {
+            label: "Prostuje się lekko i z poważną miną przyjmuje kartę do apartamentu „Pani Prezes”.",
+            next: "B2", calm: 0, absurd: 1, addItems: ["falszywa_tozsamosc"],
+            drama: "Na jedną noc zostaje tajemniczą „Panią Prezes” w Hotelu „Prezydent”."
+          },
+          {
+            label: "Śmieje się, płaci za zwykły pobyt bez udawania i schodzi do hotelowego baru.",
+            next: "B2", calm: 1, absurd: 0, addItems: [],
+            drama: "Zostaje sobą i kieruje się do hotelowego baru."
+          }
+        ]
+      },
+      B2: {
+        title: "Hotelowy bar (Punkt przecięcia)",
+        text: "Hotelowy bar wygląda jak kadr z innego stulecia — ciężkie, aksamitne fotele, przydymione światło, cichy jazz z winyla i barman, który porusza się bezszelestnie, jakby był jednocześnie sommelierem i byłym agentem wywiadu. W powietrzu wisi zapach whisky, cytrusów i bardzo drogiej nudy.\n\nKilka stołków dalej siedzi bardzo młoda dziewczyna — może dwadzieścia lat, perfekcyjnie zrobione paznokcie, markowa torebka postawiona tak, by wszyscy widzieli logo. Ewidentnie wydaje nie swoje pieniądze, zapewne bardzo dobrze zarabiających rodziców. Gdy Miśka siada przy barze i rozgląda się wokół, dziewczyna przerywa przeglądanie telefonu, taksuje ją od stóp do głów i rzuca z lekkim, rozbawionym uśmiechem:\n„Pierwszy raz w takim miejscu? Spokojnie, tu nikt nie gryzie. Tylko ceny.”",
+        extraFn: (state) => {
+          if (state.items.includes("wyjazd_z_francisco")) return "👉 [Z WĄTKU C]: Przy barze towarzyszy Ci Francisco — dziesięć lat starszy, wciąż z tym samym argentyńskim uśmiechem. Zamawia dwie lampki wina, jakbyście próbowali nadrobić to zaproszenie do Wiednia, którego wtedy nie przyjęłaś.";
+          if (state.items.includes("podwieziona_w_deszczu")) return "👉 [Z WĄTKU A]: Obok Ciebie siada nieznajomy w czarnym golfie, który właśnie zrzuca mokry płaszcz.";
+          return "";
+        },
+        choicesFn: (state) => {
+          const list = [
+            {
+              label: "Wchodzi w grę i zamawia najbardziej absurdalnie brzmiącego drinka z karty, patrząc młodej prosto w oczy.",
+              next: "B3", calm: 0, absurd: 1, addItems: ["klucz_do_oranzerii"],
+              drama: "Odpowiada młodej snobce spokojnym uśmiechem, zamawia absurdalnego drinka i zdobywa klucz do oranżerii."
+            },
+            {
+              label: "Ignoruje jej zaczepkę, wypija herbatę w ciszy i wymyka się w stronę windy na ostatnie piętro.",
+              next: "B3", calm: 2, absurd: 0, addItems: [],
+              drama: "Z godnością ignoruje zaczepkę w barze i jedzie windą na ostatnie piętro."
+            }
+          ];
+
+          if (!state.history.includes("C2")) {
+            list.push({
+              label: "Wychodzi bocznymi drzwiami prosto na przystanek i dworzec.",
+              next: "C2", calm: 0, absurd: 1, addItems: [],
+              drama: "Ucieka z hotelu bocznym wyjściem wprost w nocną trasę (przejście do Ścieżki C)."
+            });
+          } else {
+            list.push({
+              label: "Dworzec ma już za sobą — wybiera ciszę na ostatnim piętrze hotelu.",
+              next: "B3", calm: 2, absurd: 0, addItems: [],
+              drama: "Zamiast wracać na dworzec, idzie na górę w stronę hotelowej ciszy."
+            });
+          }
+
+          if (!state.history.includes("A2")) {
+            list.push({
+              label: "Nie ma ochoty na towarzystwo młodej snobki ani na hotelowy bar — wychodzi przed hotel i idzie parę przecznic dalej do winiarni „Czarny Łabędź”.",
+              next: "A2", calm: 1, absurd: 0, addItems: [],
+              drama: "Opuszcza hotelowy bar i idzie do winiarni „Czarny Łabędź” (przejście do Ścieżki A)."
+            });
+          } else {
+            list.push({
+              label: "Przez chwilę myśli o powrocie do „Czarnego Łabędzia”, ale wino już dzisiaj piła — zostawia młodą snobkę i rusza prosto windą na ostatnie piętro hotelu.",
+              next: "B3", calm: 1, absurd: 0, addItems: [],
+              drama: "Rezygnuje z powrotu do winiarni i jedzie windą na ostatnie piętro."
+            });
+          }
+
+          return list;
+        }
+      },
+      B3: {
+        title: "Piętro ciszy i dach",
+        text: "Winda jedzie niemal bezgłośnie. Na ostatnim piętrze powietrze jest chłodniejsze, a z tarasu widać całe miasto ułożone w równe linie świateł.",
+        choicesFn: (state) => {
+          const list = [];
+          if (state.items.includes("falszywa_tozsamosc") || state.items.includes("klucz_do_oranzerii")) {
+            list.push({
+              label: "Używa dostępu VIP / klucza, żeby wejść do pustej oranżerii pod szklanym dachem.",
+              next: "B3_ORANZERIA", calm: 1, absurd: 1, addItems: [],
+              drama: "Wchodzi do nocnej oranżerii ponad miastem."
+            });
+          }
+          list.push({
+            label: "Siada na zwykłej ławce na korytarzu przy oknie i patrzy na nocną burzę świateł.",
+            next: "B3_KORYTARZ", calm: 2, absurd: 0, addItems: [],
+            drama: "Zatrzymuje się w ciszy na wysokim piętrze hotelu."
+          });
+          return list;
+        }
+      },
+      B3_ORANZERIA: {
+        title: "Oranżeria pod szklanym dachem",
+        text: "Szklany dach tłumi odgłosy miasta, a w powietrzu wisi ciepła wilgoć roślin i ziemi.",
+        extraFn: (state) => {
+          if (state.items.includes("wyjazd_z_francisco")) {
+            return "👉 [FRANCISCO]: Spacerują powoli alejkami oranżerii. Francisco z ożywieniem opowiada jej o kolejnych roślinach — nazwy, gatunki, klimat, w jakim rosną. Miśka słucha go chwilę i z lekkim zaskoczeniem stwierdza w myślach, że on jest po prostu… nudny. Zatrzymuje się przy wyjściu i bardzo grzecznie żegna się z nim, mówiąc, że bardzo docenia jego towarzystwo, ale planem na dzisiejszy wieczór było pobyć samemu.";
+          }
+          if (state.items.includes("podwieziona_w_deszczu")) {
+            return "👉 [ARCHITEKT]: Stoi z nim chwilę między dużymi liśćmi monster i palm, patrząc przez szklany dach na miasto w dole. W końcu architekt wyjmuje z kieszeni swoją wizytówkę, dopisuje na niej odręcznie prywatny numer telefonu i podaje jej. Całuje ją lekko w rękę i mówi z uśmiechem: „Noc może jeszcze młoda, ale niestety rano mam ważne spotkanie, na które wolałbym się nie spóźnić z powodu zbyt długiego obcowania z Morfeuszem.” Odwraca się i znika między roślinami w stronę windy.";
+          }
+          return "Miśka zdejmuje płaszcz na chwilę, siada na wiklinowym fotelu i wreszcie oddycha bez pośpiechu. Dopiero gdy zaczyna robić się chłodno, zjeżdża windą do swojego apartamentu.";
+        },
+        choicesFn: (state) => {
+          if (state.items.includes("podwieziona_w_deszczu") && !state.items.includes("wyjazd_z_francisco")) {
+            return [
+              {
+                label: "Przepisuje jego prywatny numer do telefonu, po czym wraca do swojego apartamentu.",
+                next: "B4", calm: 0, absurd: 1, addItems: [],
+                drama: "W oranżerii zapisuje w telefonie prywatny numer architekta."
+              },
+              {
+                label: "Nie zapisuje numeru — po prostu chowa wizytówkę do kieszeni i wraca do pokoju.",
+                next: "B4", calm: 0, absurd: 0, addItems: [],
+                drama: "Chowa wizytówkę architekta do kieszeni i idzie do apartamentu."
+              }
+            ];
+          }
+          return [
+            {
+              label: "Wraca sama do swojego apartamentu.",
+              next: "B4", calm: 1, absurd: 0, addItems: [],
+              drama: "Opuszcza oranżerię i wraca do apartamentu."
+            }
+          ];
+        }
+      },
+      B3_KORYTARZ: {
+        title: "Cichy korytarz przy oknie",
+        text: "Wysokie okno na końcu korytarza wychodzi na ciemną panoramę miasta. Po szybie spływają pojedyncze krople deszczu.",
+        extraFn: (state) => {
+          if (state.items.includes("wyjazd_z_francisco")) {
+            return "👉 [FRANCISCO]: Stoją w cichym korytarzu tuż przed drzwiami jej apartamentu. Francisco patrzy na nią tym swoim miękkim, dobrze znanym spojrzeniem, a Miśka przez chwilę zastanawia się, co zrobić.";
+          }
+          if (state.items.includes("podwieziona_w_deszczu")) {
+            return "👉 [ARCHITEKT]: Opierają się o parapet przy wielkim oknie, patrząc na mokre światła miasta daleko w dole. Po chwili ciszy architekt wyciąga swoją wizytówkę, dopisuje odręcznie prywatny numer telefonu i wręcza jej. Całuje ją w rękę i mówi spokojnie: „Noc może jeszcze młoda, ale niestety rano mam ważne spotkanie, na które wolałbym się nie spóźnić z powodu zbyt długiego obcowania z Morfeuszem.” Żegna się skinieniem głowy i rusza cichym korytarzem w stronę windy.";
+          }
+          return "Siedzi chwilę na miękkiej ławce przy oknie. Mija ją cicho pokojówka z wózkiem, wymieniają tylko krótkie, życzliwe spojrzenie — i Miśka orientuje się, że ma ochotę wrócić w końcu do swojego pokoju.";
+        },
+        choicesFn: (state) => {
+          if (state.items.includes("wyjazd_z_francisco")) {
+            return [
+              {
+                label: "Zaprasza go do pokoju — a on grzecznie odmawia: „Bezpieczniej będzie, jeśli nie będą się we mnie budzić emocje, które towarzyszyły mi, gdy zapraszałem cię do Wiednia.” Miśka czuje satysfakcję: „Wciąż mam to coś”.",
+                next: "B4", calm: 0, absurd: 1, addItems: [],
+                drama: "Zaprasza Francisco do pokoju, a jego grzeczna odmowa daje jej cichą satysfakcję."
+              },
+              {
+                label: "Nie zaprasza go — życzy mu dobrej nocy i zamyka za sobą drzwi apartamentu.",
+                next: "B4", calm: 1, absurd: 0, addItems: [],
+                drama: "Żegna Francisco na korytarzu i wraca sama do apartamentu."
+              }
+            ];
+          }
+          if (state.items.includes("podwieziona_w_deszczu")) {
+            return [
+              {
+                label: "Przepisuje jego prywatny numer do telefonu, po czym wraca do swojego apartamentu.",
+                next: "B4", calm: 0, absurd: 1, addItems: [],
+                drama: "Na hotelowym korytarzu zapisuje w telefonie prywatny numer architekta."
+              },
+              {
+                label: "Nie zapisuje numeru — po prostu chowa wizytówkę do kieszeni i wraca do pokoju.",
+                next: "B4", calm: 0, absurd: 0, addItems: [],
+                drama: "Chowa wizytówkę architekta do kieszeni i wraca do pokoju."
+              }
+            ];
+          }
+          return [
+            {
+              label: "Wstaje z ławki i wraca do swojego apartamentu.",
+              next: "B4", calm: 1, absurd: 0, addItems: [],
+              drama: "Wraca z cichego korytarza do pokoju."
+            }
+          ];
+        }
+      },
+      B4: {
+        title: "Kąpiel albo balkon",
+        text: "W apartamencie jest absolutna cisza — nikt nie woła „mamo”, żaden telefon nie wibruje, nie ma ani jednej zabawki na dywanie.",
+        choices: [
+          {
+            label: "Nalewa wannę pełną piany i po prostu zamyka oczy na pół godziny.",
+            next: "B5", calm: 2, absurd: 0, addItems: [],
+            drama: "Odkrywa luksus absolutnej ciszy w gorącej kąpieli."
+          },
+          {
+            label: "Wychodzi w szlafroku na balkon i śmieje się do pustego miasta.",
+            next: "B5", calm: 0, absurd: 1, addItems: [],
+            drama: "Stoi w hotelowym szlafroku nad śpiącym miastem."
+          }
+        ]
+      },
+      B5: {
+        title: "Poranna kawa „Pani Prezes”",
+        text: "Pierwsze słońce wpada przez ciężkie zasłony. Na stoliku czeka filiżanka gorącej kawy i mały bilecik z recepcji z napisem „Miłego dnia, Pani Prezes”.",
+        choices: [
+          {
+            label: "Uśmiecha się do siebie, wypija kawę powoli i pakuje się bez pośpiechu.",
+            next: "B6", calm: 2, absurd: 0, addItems: [],
+            drama: "Celebruje spokojny poranek w hotelu."
+          },
+          {
+            label: "Zostawia w pokoju zabawną karteczkę dla obsługi i wymeldowuje się przed ósmą.",
+            next: "B6", calm: 0, absurd: 1, addItems: [],
+            drama: "Zostawia po sobie uśmiech i wychodzi w poranne słońce."
+          }
+        ]
+      },
+      B6: {
+        title: "Wyjście z Hotelu „Prezydent”",
+        text: "Drzwi obrotowe wypuszczają ją w rześkie sobotnie powietrze. Świąteczna premia zrobiła swoje — Miśka czuje, że znowu ma zapas tlenu.",
+        choices: [
+          {
+            label: "Wraca prosto do domu, gotowa na swoją sobotę.",
+            next: "FINAL", calm: 2, absurd: 0, addItems: [],
+            drama: "Wraca z hotelu do domu z lekką głową."
+          },
+          {
+            label: "Przed powrotem wsiada jeszcze w poranny autobus w góry na jedną godzinę ciszy.",
+            next: "C5", calm: 1, absurd: 1, addItems: [],
+            drama: "Wskakuje w autobus w góry na wschód słońca (przejście do Ścieżki C)."
+          }
+        ]
+      },
+
+      /* ŚCIEŻKA C — NOCNY POCIĄG */
+      C1: {
+        title: "Peron trzeci",
+        text: "Na peronie trzecim pachnie żelazem, starym smarem i przygodą bez gwarancji zwrotu. Pociąg regionalny mruczy cicho, jakby sam nie był pewien, czy dziś jeszcze komuś będzie się chciało gdzieś jechać.",
+        choices: [
+          {
+            label: "Kupuje bilet w jedną stronę „gdziekolwiek dalej” i wsiada.",
+            next: "C2", calm: 0, absurd: 1, addItems: ["bilet_bez_powrotu"],
+            drama: "Wsiada do nocnego pociągu z biletem „gdziekolwiek dalej”."
+          },
+          {
+            label: "Wsiada bez wielkich deklaracji, siada przy oknie i patrzy, jak znikają światła miasta.",
+            next: "C2", calm: 1, absurd: 0, addItems: [],
+            drama: "Zajmuje miejsce przy oknie i daje się nieść nocnej trasie."
+          }
+        ]
+      },
+      C2: {
+        title: "Nieplanowany postój",
+        text: "Po czterdziestu minutach pociąg zwalnia i staje na małej, półciemnej stacji w połowie drogi. Z głośnika pada spokojny komunikat o trzydziestominutowym postoju technicznym. Na peronie stoi jedna drewniana ławka, a kilkanaście metrów dalej ciepłym światłem mruga okno przydworcowego baru 'Dynamo'. 'Chyba Dymano, hehe.' Mówi pod nosem i lekko śmieje się z tego żartu.",
+        choices: [
+          {
+            label: "Wchodzi do dworcowego baru, żeby się ogrzać.",
+            next: "C2_BAR", calm: 0, absurd: 1, addItems: [],
+            drama: "Wychodzi z pociągu i wchodzi do dworcowego baru."
+          },
+          {
+            label: "Zostaje na ławce na peronie i oddycha chłodnym, rześkim powietrzem.",
+            next: "C3", calm: 1, absurd: 0, addItems: [],
+            drama: "Zostaje na pustym peronie i słucha ciszy."
+          }
+        ]
+      },
+      C2_BAR: {
+        title: "Wnętrze dworcowego baru",
+        text: "Dworcowy bar pachnie starym drewnem, mokrą wełną, ciemnym piwem i papierosowym dymem sprzed dekady. Kilka stolików, żółta lampka nad ladą, za którą barman bez pośpiechu przeciera szklanki. Miśka siada przy barze i po chwili rozglądania się łapie, że przez ostatnie lata rzadko siedziała gdziekolwiek zupełnie sama.\n\nZanim zdąży zamówić, przy sąsiednim stołku rozlega się miękki, obcy akcent — jakiś cudzoziemiec próbuje zamówić coś po angielsku, a barman patrzy na niego z lekko bezradną miną. Nieznajomy wygląda, jakby pomylił tę podgórską stację z lotniskiem w Buenos Aires.",
+        choices: [
+          {
+            label: "Wzdycha bezgłośnie i tłumaczy barmanowi po polsku, o co chodzi — jakby „duże, ciemne piwo” było czymś trudnym do zrozumienia w jakimkolwiek języku — po czym przysiada się do nieznajomego.",
+            next: "C2_FRANCISCO", calm: 0, absurd: 1, addItems: [],
+            drama: "Tłumaczy barmanowi zamówienie cudzoziemca („duże, ciemne piwo”) i wdaje się z nim w rozmowę."
+          },
+          {
+            label: "Udaje, że nie słyszy, zamawia drinka i zostaje w swoim kącie przy barze.",
+            next: "C2_PODKLADKA", calm: 1, absurd: 0, addItems: [],
+            drama: "Wybiera samotnego drinka w rogu baru."
+          }
+        ]
+      },
+      C2_BAR_ARCHITEKT: {
+        title: "Bar przy starej stacji (z nieznajomym)",
+        text: "Zajeżdżają pod niewielki, ciepło oświetlony bar przy torach. Gdy Miśka i nieznajomy wchodzą do środka, w samych drzwiach mijają wychodzącego mężczyznę o lekko przyprószonej siwizną brodzie. On nawet nie zwalnia — rzuca tylko krótkie „sorry” po angielsku i znika w deszczu. Miśka przez ułamek sekundy ma dziwne wrażenie, że gdzieś go już kiedyś widziała, ale szybko macha na to ręką i siada z architektem przy stoliku.\n\nZamawiają po piwie. Rozmowa szybko schodzi na to, co naprawdę siedzi im w głowach. Nieznajomy kręci szklanką w palcach i mówi cicho, że niedawno skończył wielki projekt, a chwilę później odeszła od niego żona — bo nie miał dla niej czasu. Dodaje z gorzkim uśmiechem, że pewnie i tak nie nadawałby się na ojca.\n\nMiśka słucha go i nagle coś w niej wyraźnie się układa. Chociaż trudy rodzicielstwa potrafią ją totalnie rozstroić i wyssać z energii do zera, w tej samej chwili dociera do niej, jak bardzo to wszystko jest wyjątkowe — jej relacja z córką, jej relacja z Maćkiem, to całe zmęczone, ale prawdziwe życie, które na nią czeka.",
+        choices: [
+          {
+            label: "Dopija piwo, dziękuje mu za szczerą rozmowę i wraca do miasta w stronę świtu.",
+            next: "A6", calm: 2, absurd: 0, addItems: [],
+            drama: "W barze przy stacji mija się z obcym, a rozmowa z architektem uświadamia jej, jak wyjątkowa jest jej rodzina."
+          },
+          {
+            label: "Korzysta z tego, że są tuż przy torach, dziękuje za podwózkę i łapie ostatni nocny pociąg.",
+            next: "C3", calm: 1, absurd: 1, addItems: [],
+            drama: "Po rozmowie o rodzicielstwie żegna architekta i rusza dalej nocnym pociągiem."
+          }
+        ]
+      },
+      C2_PODKLADKA: {
+        title: "Podkładka pod szklankę",
+        text: "Barman stawia przed nią szklankę na grubej, ciemnej tekturowej podkładce. Miśka bierze łyk i mimowolnie zaczyna obracać kartonik w palcach. Zamiast reklamy piwa jest tam tylko prosty, lekko wytarty nadruk: szkic sowy, numer ulicy i jedno zdanie napisane drobnym drukiem — „Antykwariat czynny wtedy, kiedy miasto przestaje się spieszyć. Czasem wystarczy jedna rzecz, żeby wrócić do siebie.”\n\nZero nachalnej promocji, ale coś w tym zdaniu zatrzymuje jej wzrok na dłużej. Wyciąga telefon — od miasta dzieli ją niecałe dwadzieścia minut Uberem, a pociąg wciąż stoi bez żadnego komunikatu.",
+        choices: [
+          {
+            label: "Pod wpływem impulsu zamawia Ubera i jedzie prosto do antykwariatu.",
+            next: "A4", calm: 0, absurd: 1, addItems: ["podkladka_z_antykwariatu"],
+            drama: "Zafascynowana podkładką spod szklanki zamawia Ubera do nocnego antykwariatu (przejście do Ścieżki A)."
+          },
+          {
+            label: "Chowa podkładkę do kieszeni płaszcza, dopija drinka i wraca na pociąg.",
+            next: "C3", calm: 1, absurd: 0, addItems: ["podkladka_z_antykwariatu"],
+            drama: "Zabiera podkładkę na pamiątkę i wraca do pociągu."
+          }
+        ]
+      },
+      C2_FRANCISCO: {
+        title: "Francisco (po angielsku)",
+        text: "Rozmawiają wyłącznie po angielsku — on nie zna ani słowa po polsku. Przez pierwsze kilka minut Miśka jest pewna, że pomaga zupełnie obcemu facetowi. Ma może pod czterdziestkę, lekki uśmiech i sposób mówienia, który zupełnie nie pasuje do pustej stacji przy torach. Dopiero gdy poprawia mankiet w ten sam, charakterystyczny sposób i rzuca jedno konkretne zdanie, w jej głowie coś klika.\n\nZanim zdąży się odezwać, on już patrzy na nią inaczej — bez zdziwienia, tylko z ciepłym, lekko bezczelnym uśmiechem.\n\nMinęło dokładnie dziesięć lat. Ona miała wtedy dwadzieścia jeden lat, on dwadzieścia osiem. Nigdy razem nie wyjechali — zaprosił ją wtedy do Wiednia, ale w ostatniej chwili się nie zdecydowała.\n\nMiśka czuje lekki szok. Przez ostatnie lata tyle razy patrzyła w lustro z myślą, że z tamtej dziewczyny prawie nic nie zostało — a on rozpoznał ją po prostu, bez wahania.\n\nFrancisco pochyla się lekko nad stolikiem, jakby w tle właśnie miały wejść skrzypce:\n„You still owe me a crazy adventure. You never took me up on Vienna.”",
+        extraFn: (state) => {
+          const parts = [];
+          if (state.items.includes("sluchawki")) {
+            parts.push("👉 [SŁUCHAWKI]: Gdy Miśka wyjmuje słuchawki z kieszeni, Francisco uśmiecha się i prosi o jedną, żeby puścić jej kawałek z telefonu — stary numer, który natychmiast przywołuje ciepłe wspomnienia sprzed lat. Słuchając muzyki, Miśka przygląda mu się uważniej. Lekko przyprószona siwizną broda sugerowałaby, że się ustatkował — w końcu zajmował się prawem, co brzmiało jak plan na poważne życie. Tymczasem on opowiada, że wciąż żyje z miesiąca na miesiąc i jeździ po świecie bez stałego adresu. Miśka łapie się na dziwnym odkryciu: oboje się zmienili, ale tylko ona naprawdę dojrzała. I zamiast zazdrości czuje do niego ciche współczucie.");
+          }
+          if (state.items.includes("ciemna_szminka")) {
+            parts.push("👉 [CIEMNA SZMINKA]: W trakcie rozmowy i po kilku drinkach Miśka wyciąga ciemną szminkę z szafki nad umywalką i spokojnie poprawia usta. W pewnym momencie pochyla się i całuje go — krótko, pewnie, dokładnie w pół zdania. Nie po to, żeby cokolwiek z tego dalej było. Tylko po to, żeby zobaczyć jego minę, lekko go zawstydzić i wreszcie odpłacić mu za ten nieoczekiwany pocałunek sprzed dziesięciu lat, na który wtedy nie wyraziła zgody.");
+          }
+          if (state.items.includes("rysunek_corki")) {
+            parts.push("👉 [RYSUNEK CÓRKI]: Kiedy rozmowa schodzi na to, jak im mija życie, Miśka sięga do kieszeni i kładzie przed nim lekko pognieciony rysunek córki. Francisco przez dłuższą chwilę patrzy na kolorowe bazgroły, a jego beztroski uśmiech wyraźnie mięknie. Mówi cicho po angielsku, że właściwie nie ma nikogo naprawdę bliskiego — ani nikogo, z kogo mógłby być tak po prostu dumny.");
+          }
+          return parts.join("\n\n");
+        },
+        choicesFn: (state) => {
+          const list = [
+            {
+              label: "„Alright, Francisco, let's go.” — spontanicznie zmienia plan i jedzie z nim do Hotelu Prezydent.",
+              next: "B2", calm: 0, absurd: 2, addItems: ["wyjazd_z_francisco", "dlug_wiedenski"],
+              drama: "Wskakuje w spontaniczną przygodę z Francisco po angielsku (przejście do Ścieżki B)."
+            },
+            {
+              label: "Śmieje się ciepło po angielsku, dziękuje za tamtą pamięć i wraca sama do pociągu.",
+              next: "C3", calm: 2, absurd: 0, addItems: ["odmowila_francisco"],
+              drama: "Docenia spotkanie z Francisco, ale wybiera własną drogę w nocnym pociągu."
+            }
+          ];
+          if (state.items.includes("ciemna_szminka")) {
+            list.unshift({
+              label: "Uśmiecha się z satysfakcją po tym pocałunku, zostawia go lekko zszokowanego przy stoliku i wraca do pociągu.",
+              next: "C3", calm: 1, absurd: 2, addItems: ["odmowila_francisco"],
+              drama: "Odpłaca Francisco za pocałunek sprzed 10 lat, po czym z uśmiechem wraca na swój pociąg."
+            });
+          }
+          return list;
+        }
+      },
+      C3: {
+        title: "Powrót do wagonu",
+        text: "Pociąg stoi jeszcze około godzinę, podczas której Miśka się zdrzemnęła. W końcu rusza z lekkim szarpnięciem. 'PKP - Pięknie, Kurwa, Pięknie...' powiedziała Miśka pod nosem. Jednak o dziwo nie wzbierała w niej frustracja. Miała w sobie nienaturalnie dużo spokoju, była ciekawa czy coś jeszcze może ją zaskoczyć podczas tego 'czasu dla siebie'... Za oknem migają pojedyncze światła domów, a rytmiczny stukot kół działa lepiej niż jakakolwiek medytacja.",
+        choices: [
+          {
+            label: "Pisze w telefonie krótką notatkę tylko dla siebie — trzy rzeczy, za które siebie lubi. Na co dzień nie przychodzą jej takie myśli do głowy, ale teraz, gdy czuje się w końcu chwilę SAMA, przychodzi jej to dziwnie naturalnie.",
+            next: "C4", calm: 2, absurd: 0, addItems: [],
+            drama: "Zapisuje w telefonie trzy ciche prawdy o sobie. Trzy rzeczy, za które siebie lubi. Uśmiecha się przy tym pod nosem, jakby uśmiechała się do serdecznej przyjaciółki."
+          },
+          {
+            label: "Opiera głowę o szybę i śmieje się cicho z tego, jak absurdalny jest ten piątek, starając się nie ganić siebie za to, że od dłuższego czasu nie pomyślała o rodzinie. I dobrze — tak właśnie miało być — tłumaczy sama sobie.",
+            next: "C4", calm: 0, absurd: 1, addItems: [],
+            drama: "Pozwala sobie na lekki śmiech w ciemnym przedziale pociągu, opierając głowę o szybę."
+          }
+        ]
+      },
+      C4: {
+        title: "Ostatnia stacja przed świtem.",
+        text: "W końcu wysiadła. Cel podróży, chociaż w zasadzie będąc pośrodku 'nigdzie', należałoby powiedzieć 'bezcel'. Powietrze na zewnątrz jest ostre i pachnie sosnami. Na horyzoncie nie widać jeszcze słońca, ale powoli zaczyna się rozjaśniać. Kilka ptaków już wstało, słychać ich nieśmiałe, pojedyncze poćwierkiwania.",
+        choices: [
+          {
+            label: "Idzie drogą w stronę punktu widokowego.",
+            next: "C5", calm: 1, absurd: 0, addItems: [],
+            drama: "Wyrusza o świcie pod górę w stronę punktu widokowego."
+          },
+          {
+            label: "Przysiada na murku z butelką wody i czeka na pierwsze promienie słońca.",
+            next: "C5", calm: 2, absurd: 0, addItems: [],
+            drama: "Zatrzymuje się w ciszy przed wschodem słońca."
+          }
+        ]
+      },
+      C5: {
+        title: "Wschód słońca w górach",
+        text: "Słońce wychodzi powoli zza grzbietu góry i rozlewa się po dolinie. W tym jednym momencie nikt niczego od niej nie chce — jest tylko oddech, światło i cicha satysfakcja.",
+        choices: [
+          {
+            label: "Robi jedno zdjęcie na pamiątkę i chowa telefon.",
+            next: "C6", calm: 2, absurd: 0, addItems: [],
+            drama: "Zapisuje wschód słońca jednym zdjęciem."
+          },
+          {
+            label: "Wychodzi z uśmiechem na najwyższy kamień, żeby zobaczyć jeszcze dalej.",
+            next: "C6", calm: 0, absurd: 1, addItems: ["skrecenie_kostki"],
+            drama: "Wchodząc na najwyższy kamień o wschodzie słońca, poślizguje się na mokrym mchu i lekko rani nogę."
+          }
+        ]
+      },
+      C6: {
+        title: "Powrót na własnych warunkach",
+        text: "Miśka wsiada w powrotny autobus. Nie uciekała przed nikim ani przed niczym — po prostu wyszła na chwilę poszukać siebie. I wróciła, mając w kieszeni trochę więcej ciszy, uśmiechu i pewności, że nadal jest sobą.",
+        extraFn: (state) => {
+          if (state.items.includes("skrecenie_kostki")) {
+            return "Do powrotnego autobusu lekko kuśtyka po tym poślizgnięciu na kamieniu, ale nastrój i tak ma dziwnie dobry.";
+          }
+          return "";
+        },
+        choices: [
+          {
+            label: "Wraca do domu w doskonałym nastroju.",
+            next: "FINAL", calm: 2, absurd: 0, addItems: [],
+            drama: "Wraca do domu po nocy szukania siebie."
+          },
+          {
+            label: "Po drodze kupuje świeże pieczywo i otwiera drzwi mieszkania z uśmiechem.",
+            next: "FINAL", calm: 1, absurd: 0, addItems: [],
+            drama: "Wraca z porannym pieczywem i spokojem."
+          }
+        ]
+      }
+    };
+
+    let state = {
+      sceneId: "P1_1",
+      calm: 0,
+      absurd: 0,
+      items: [],
+      dramaLog: [],
+      history: ["P1_1"],
+      debug: false
+    };
+
+    const appEl = document.getElementById("app");
+    const debugEl = document.getElementById("debugPanel");
+    const restartBtn = document.getElementById("restartBtn");
+
+    // --- Wysuwana ilustracja ---
+    const illustBtn = document.getElementById("illustBtn");
+    const illustDrawer = document.getElementById("illustDrawer");
+    const illustLabel = document.getElementById("illustLabel");
+    const illustBody = document.getElementById("illustBody");
+    let illustOpen = false;
+    let currentIllustKey = "P1_1";
+
+    function updateIllustration(sceneKey) {
+      currentIllustKey = sceneKey;
+      if (!sceneKey || sceneKey === "EPILOGUE") {
+        illustBtn.classList.add("hidden");
+        illustDrawer.classList.remove("open");
+        illustDrawer.setAttribute("aria-hidden", "true");
+        illustOpen = false;
+        return;
+      }
+      illustBtn.classList.remove("hidden");
+      illustLabel.textContent = `Ilustracja: ${sceneKey}`;
+
+      const exts = ["png", "jpg", "jpeg", "webp"];
+      let idx = 0;
+
+      const img = document.createElement("img");
+      img.alt = `Ilustracja sceny ${sceneKey}`;
+
+      function tryNextExt() {
+        if (idx >= exts.length) {
+          illustBody.innerHTML = `<div class="illust-fallback">Brak pliku ilustracji dla sceny <strong>${sceneKey}</strong>.<br>Oczekiwano np. <code>${sceneKey}.jpg</code> lub <code>${sceneKey}.png</code>.</div>`;
+          return;
+        }
+        img.src = `${sceneKey}.${exts[idx++]}`;
+      }
+
+      img.onerror = tryNextExt;
+      illustBody.innerHTML = "";
+      illustBody.appendChild(img);
+      tryNextExt();
+    }
+
+    illustBtn.addEventListener("click", () => {
+      illustOpen = !illustOpen;
+      illustDrawer.classList.toggle("open", illustOpen);
+      illustDrawer.setAttribute("aria-hidden", String(!illustOpen));
+    });
+
+    function addUniqueItems(newItems) {
+      newItems.forEach(it => {
+        if (!state.items.includes(it)) state.items.push(it);
+      });
+    }
+
+    function pickFinalType() {
+      if (state.items.includes("skrecenie_kostki")) return "F4";
+      if (state.items.includes("rysunek_corki") && state.items.length >= 2) return "F3";
+      if (state.absurd >= state.calm) return "F1";
+      return "F2";
+    }
+
+    function renderDebug() {
+      if (!state.debug) {
+        debugEl.classList.add("hidden");
+        return;
+      }
+      debugEl.classList.remove("hidden");
+      const itemsHtml = state.items.length
+        ? state.items.map(i => `• <strong>${i}</strong>: ${ITEM_EFFECTS[i] || "flaga"}`).join("<br>")
+        : "brak";
+      debugEl.innerHTML = `
+        <div class="debug-grid">
+          <div>SCENA: <strong>${state.sceneId}</strong></div>
+          <div>SPOKÓJ: <span class="pill-calm">${state.calm}</span></div>
+          <div>ABSURD: <span class="pill-absurd">${state.absurd}</span></div>
+          <div>PRZEDMIOTY: <strong>${state.items.length}</strong></div>
+        </div>
+        <div><strong>Ścieżka:</strong> ${state.history.join(" → ")}</div>
+        <div style="margin-top:6px;"><strong>Aktywne flagi / przedmioty:</strong><br>${itemsHtml}</div>
+      `;
+    }
+
+    function buildStoryboard(finalCode) {
+      const shots = [];
+      const total = Math.max(1, state.dramaLog.length);
+      const secPerShot = Math.max(5, Math.floor(46 / total));
+
+      shots.push({
+        time: "00:00–00:07",
+        title: "Otwarcie — dom i ciemnozielony płaszcz",
+        desc: `Piątkowy wieczór, ciepłe światło lampek. Miśka (31) w ciemnozielonym płaszczu wychodzi od Maćka (38), niosąc w kieszeni: ${state.items[0] || "chwilę ciszy"}.`,
+        prompt: "Vertical 9:16 cinematic shot, tired 31-year-old woman in dark green wool coat leaving cozy apartment at night, warm lamp light, ReelShort drama aesthetic, The Crown meets Twilight mood."
+      });
+
+      let cursor = 7;
+      state.dramaLog.forEach((step, idx) => {
+        const end = Math.min(53, cursor + secPerShot);
+        shots.push({
+          time: `00:${String(cursor).padStart(2,"0")}–00:${String(end).padStart(2,"0")}`,
+          title: `Ujęcie ${idx + 2}`,
+          desc: step,
+          prompt: `Vertical 9:16 cinematic night scene continuing the story of woman in dark green coat: "${step}", moody contrast lighting, shallow depth of field.`
+        });
+        cursor = end;
+      });
+
+      const finalDesc = finalCode === "F4"
+        ? "Ukryte zakończenie: wraca kuśtykając, Maciek opatruje jej nogę i piją kawę, a trzylatka bada ją zestawem małego lekarza."
+        : finalCode === "F3"
+          ? "Ukryty Happy End: spokojny powrót do domu o świcie, ciepła bliskość i uśmiech."
+          : finalCode === "F1"
+            ? "Królowa Chaosu: rozczochrane włosy, szeroki uśmiech i satysfakcja z nocy."
+            : "Cichy Powrót: filiżanka herbaty, rześki poranek i spokój w oczach.";
+
+      shots.push({
+        time: "00:53–01:00",
+        title: `Finał (${finalCode})`,
+        desc: state.items.includes("ksiazka_z_basniami")
+          ? finalDesc + " Córka wybiega z pytaniem „a co mi przyniosłaś?”, dostaje książkę z baśniami, a Maciek przynosi herbatę z cytryną i miodem."
+          : finalDesc,
+        prompt: "Vertical 9:16 sunrise homecoming scene, soft golden morning light, warm emotional ending, cozy apartment interior, cinematic close-up."
+      });
+
+      return shots;
+    }
+
+    function restartGame() {
+      state = { sceneId: "P1_1", calm: 0, absurd: 0, items: [], dramaLog: [], history: ["P1_1"], debug: false };
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderEpilogue() {
+      updateIllustration("EPILOGUE");
+      appEl.innerHTML = `
+        <div class="epilogue">
+          <div class="epilogue-text">Jeśli chciałabyś przeżyć przygodę, pobyć sama, zaznać wolności... Przyznaj się do tego i daj znać. Znajdziemy na to czas i sposobność...
+
+Możesz też <button id="playAgainLink" class="link-btn">zagrać jeszcze raz</button> :)</div>
+        </div>
+      `;
+      document.getElementById("playAgainLink").addEventListener("click", restartGame);
+      renderDebug();
+    }
+
+    function renderFinal() {
+      const f = pickFinalType();
+      updateIllustration(f);
+      const finals = {
+        F1: {
+          title: "F1 — Królowa Chaosu",
+          text: "Wracasz do domu z rozczochranymi włosami, błyskiem w oku i lekkim, szczerym uśmiechem. Maciek patrzy na Ciebie w progu, kręci głową z rozbawieniem i tylko pyta, czy kawa ma być podwójna."
+        },
+        F2: {
+          title: "F2 — Cichy Powrót",
+          text: "Drzwi zamykają się cicho. Zdejmujesz ciemnozielony płaszcz i po raz pierwszy od dawna czujesz, że masz w sobie prawdziwy, głęboki spokój."
+        },
+        F3: {
+          title: "F3 — Ukryty Happy End",
+          text: "Wychodzi na to, że można jednocześnie na chwilę zniknąć i wrócić dokładnie tam, gdzie najbardziej chce się być. Rysunek córki w kieszeni i wspomnienie tej nocy układają się w bardzo dobrą historię."
+        },
+        F4: {
+          title: "F4 — Mały lekarz i kawa o świcie",
+          text: "Wejście na najwyższy kamień skończyło się poślizgnięciem i porządnie stłuczoną nogą. Do domu Miśka wraca lekko kuśtykając, ale z dziwnie spokojną głową.\n\nMaciek nie zadaje zbędnych pytań i nie robi wykładów — tylko od razu wyjmuje apteczkę, delikatnie opatruje jej nogę, a potem stawia przed nią kubek gorącej kawy. Siedzą razem przy stole, a Miśka po raz pierwszy od dawna po prostu opowiada mu, gdzie była i co w niej w nocy siedziało.\n\nW pewnym momencie z pokoju wybiega ich trzylatka, staje jak wryta na widok bandaża na nodze mamy i bez słowa biegnie z powrotem po plastikowy zestaw małego lekarza. Chwilę później z pełną powagą przykłada mamie zabawkowy stetoskop do kolana i zaczyna ją badać."
+        }
+      };
+
+      let extra = "";
+      if (state.items.includes("ksiazka_z_basniami")) {
+        extra = "Zanim Miśka zdąży jeszcze dobrze zdjąć płaszcz, z pokoju wybiega jej córka i od progu rzuca klasyczne: „A co mi przyniosłaś?”. Miśka kuca przy niej i wyjmuje z torby starą książkę z baśniami. Oczy małej robią się wielkie jak spodki — „Poczytasz mi?” — prosi, ciągnąc ją za rękaw w stronę kanapy. Chwilę później pojawia się Maciek z kubkiem gorącej herbaty z cytryną i miodem, stawia go na stoliku obok i siadają razem, żeby przeczytać pierwszą historię.";
+      }
+
+      appEl.innerHTML = `
+        <div class="scene-meta">
+          <span class="badge">${f}</span>
+        </div>
+        <h2 class="title">${finals[f].title}</h2>
+        <div class="story">${finals[f].text}</div>
+        ${extra ? `<div class="extra">${extra}</div>` : ""}
+        <div class="choices">
+          <button class="choice" id="finalNextBtn">Dalej...</button>
+        </div>
+      `;
+      document.getElementById("finalNextBtn").addEventListener("click", () => {
+        state.sceneId = "EPILOGUE";
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      renderDebug();
+    }
+
+    function render() {
+      if (state.sceneId === "EPILOGUE") {
+        renderEpilogue();
+        return;
+      }
+      if (state.sceneId === "FINAL") {
+        renderFinal();
+        return;
+      }
+      const scene = SCENES[state.sceneId];
+      updateIllustration(state.sceneId);
+      const extraText = scene.extraFn ? scene.extraFn(state) : "";
+      const choices = scene.choicesFn ? scene.choicesFn(state) : scene.choices;
+
+      const choicesHtml = choices.map((c, idx) => `
+        <button class="choice" data-idx="${idx}">
+          ${c.label}
+          ${state.debug ? `<span class="choice-debug">[${idx + 1}] → ${c.next} | spokój +${c.calm}, absurd +${c.absurd}${c.addItems && c.addItems.length ? " | +" + c.addItems.join(", +") : ""}</span>` : ""}
+        </button>
+      `).join("");
+
+      appEl.innerHTML = `
+        <div class="scene-meta">
+          <span class="badge">${state.sceneId}</span>
+        </div>
+        <h2 class="title">${scene.title}</h2>
+        <div class="story">${scene.text}</div>
+        ${extraText ? `<div class="extra">${extraText}</div>` : ""}
+        <div class="choices">${choicesHtml}</div>
+      `;
+
+      appEl.querySelectorAll("button.choice").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const c = choices[Number(btn.dataset.idx)];
+          state.calm += c.calm || 0;
+          state.absurd += c.absurd || 0;
+          if (c.addItems) addUniqueItems(c.addItems);
+          if (c.drama) state.dramaLog.push(c.drama);
+          state.sceneId = c.next;
+          state.history.push(c.next);
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      renderDebug();
+    }
+
+    restartBtn.addEventListener("click", restartGame);
+
+    // --- Muzyka w tle ---
+    const audioEl = document.getElementById("bgMusic");
+    const audioBtn = document.getElementById("audioBtn");
+    let musicMuted = false;
+
+    audioEl.volume = 0.35;
+
+    function updateAudioUI() {
+      audioBtn.textContent = audioEl.paused ? "🔇 Muzyka" : "🔊 Muzyka";
+    }
+
+    function tryStartMusic() {
+      if (!musicMuted && audioEl.paused) {
+        audioEl.play().then(updateAudioUI).catch(() => {});
+      }
+    }
+
+    window.addEventListener("load", tryStartMusic);
+    document.addEventListener("click", tryStartMusic, { once: true });
+
+    audioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (audioEl.paused) {
+        musicMuted = false;
+        audioEl.play().then(updateAudioUI).catch(() => {});
+      } else {
+        musicMuted = true;
+        audioEl.pause();
+        updateAudioUI();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
